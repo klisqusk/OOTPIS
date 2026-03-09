@@ -2,52 +2,69 @@
 
 namespace ui {
 
-  bool Toolbar::render(Tool &currentTool) {
-    bool toolChanged = false;
+bool Toolbar::render(Tool &currentTool) {
+  bool toolChanged = false;
 
-    // Fixed position left toolbar
-    ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(80, ImGui::GetIO().DisplaySize.y),
-                             ImGuiCond_Always);
+  const ImGuiIO &io = ImGui::GetIO();
+  const float panelHeight = 92.f;
+  ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
+  ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, panelHeight), ImGuiCond_Always);
 
-    ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar |
-                             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-                             ImGuiWindowFlags_NoCollapse |
-                             ImGuiWindowFlags_NoBringToFrontOnFocus;
+  ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar |
+                           ImGuiWindowFlags_NoResize |
+                           ImGuiWindowFlags_NoMove |
+                           ImGuiWindowFlags_NoCollapse |
+                           ImGuiWindowFlags_NoScrollbar |
+                           ImGuiWindowFlags_NoScrollWithMouse;
 
-    ImGui::Begin("Toolbar", nullptr, flags);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.f, 14.f));
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(10.f, 8.f));
+  ImGui::Begin("Лента инструментов", nullptr, flags);
 
-    auto renderToolButton = [&](const char *label, Tool expectedTool) {
-      bool isActive = (currentTool == expectedTool);
-      if (isActive) {
-        ImGui::PushStyleColor(ImGuiCol_Button,
-                              ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
+  ImGui::TextUnformatted("Инструменты");
+  ImGui::Separator();
+
+  struct ToolButton {
+    const char *label;
+    Tool tool;
+  };
+
+  const ToolButton buttons[] = {
+      {"Выбор", Tool::Select},         {"Прямоугольник", Tool::Rectangle},
+      {"Треугольник", Tool::Triangle}, {"Шестиугольник", Tool::Hexagon},
+      {"Ромб", Tool::Rhombus},         {"Трапеция", Tool::Trapezoid},
+      {"Круг", Tool::Circle},
+  };
+
+  const float buttonWidth = 155.f;
+  const float buttonHeight = 34.f;
+
+  for (int i = 0; i < static_cast<int>(sizeof(buttons) / sizeof(buttons[0])); ++i) {
+    const bool isActive = (currentTool == buttons[i].tool);
+    if (isActive) {
+      ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
+      ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
+    }
+
+    if (ImGui::Button(buttons[i].label, ImVec2(buttonWidth, buttonHeight))) {
+      if (!isActive) {
+        currentTool = buttons[i].tool;
+        toolChanged = true;
       }
+    }
 
-      if (ImGui::Button(label, ImVec2(-1, 40))) {
-        if (!isActive) {
-          currentTool = expectedTool;
-          toolChanged = true;
-        }
-      }
+    if (isActive) {
+      ImGui::PopStyleColor(2);
+    }
 
-      if (isActive) {
-        ImGui::PopStyleColor();
-      }
-    };
-
-    renderToolButton("Select", Tool::Select);
-    ImGui::Separator();
-    renderToolButton("Rect", Tool::Rectangle);
-    renderToolButton("Tri", Tool::Triangle);
-    renderToolButton("Hex", Tool::Hexagon);
-    renderToolButton("Rhombus", Tool::Rhombus);
-    renderToolButton("Trapezoid", Tool::Trapezoid);
-    renderToolButton("Circle", Tool::Circle);
-
-    ImGui::End();
-
-    return toolChanged;
+    if (i + 1 < static_cast<int>(sizeof(buttons) / sizeof(buttons[0]))) {
+      ImGui::SameLine();
+    }
   }
+
+  ImGui::End();
+  ImGui::PopStyleVar(2);
+  return toolChanged;
+}
 
 } // namespace ui
