@@ -12,6 +12,9 @@
 #include <imgui.h>
 #include <iostream>
 #include <memory>
+#include <fstream>
+#include <string>
+#include <vector>
 
 using namespace core;
 
@@ -36,14 +39,87 @@ void drawAnchorMarker(sf::RenderTarget &target, sf::Vector2f pos,
   target.draw(lines);
 }
 
+
+bool fileExists(const std::string &path) {
+  std::ifstream f(path, std::ios::binary);
+  return f.good();
+}
+
+void applyRussianEditorStyle() {
+  ImGuiStyle &style = ImGui::GetStyle();
+  style.WindowRounding = 18.f;
+  style.ChildRounding = 14.f;
+  style.FrameRounding = 12.f;
+  style.PopupRounding = 14.f;
+  style.ScrollbarRounding = 12.f;
+  style.GrabRounding = 12.f;
+  style.TabRounding = 10.f;
+  style.FramePadding = ImVec2(12.f, 9.f);
+  style.ItemSpacing = ImVec2(10.f, 10.f);
+  style.WindowPadding = ImVec2(14.f, 14.f);
+  style.WindowBorderSize = 0.f;
+  style.ChildBorderSize = 0.f;
+  style.FrameBorderSize = 0.f;
+
+  auto &c = style.Colors;
+  c[ImGuiCol_WindowBg] = ImVec4(0.08f, 0.10f, 0.13f, 0.96f);
+  c[ImGuiCol_ChildBg] = ImVec4(0.10f, 0.12f, 0.16f, 0.96f);
+  c[ImGuiCol_PopupBg] = ImVec4(0.09f, 0.11f, 0.15f, 0.98f);
+  c[ImGuiCol_Border] = ImVec4(0.18f, 0.22f, 0.28f, 0.40f);
+  c[ImGuiCol_FrameBg] = ImVec4(0.13f, 0.16f, 0.21f, 1.00f);
+  c[ImGuiCol_FrameBgHovered] = ImVec4(0.19f, 0.23f, 0.30f, 1.00f);
+  c[ImGuiCol_FrameBgActive] = ImVec4(0.23f, 0.28f, 0.36f, 1.00f);
+  c[ImGuiCol_TitleBg] = ImVec4(0.09f, 0.11f, 0.15f, 1.00f);
+  c[ImGuiCol_TitleBgActive] = ImVec4(0.11f, 0.14f, 0.19f, 1.00f);
+  c[ImGuiCol_Button] = ImVec4(0.15f, 0.18f, 0.24f, 1.00f);
+  c[ImGuiCol_ButtonHovered] = ImVec4(0.20f, 0.24f, 0.31f, 1.00f);
+  c[ImGuiCol_ButtonActive] = ImVec4(0.18f, 0.45f, 0.82f, 1.00f);
+  c[ImGuiCol_Header] = ImVec4(0.14f, 0.18f, 0.24f, 1.00f);
+  c[ImGuiCol_HeaderHovered] = ImVec4(0.19f, 0.25f, 0.32f, 1.00f);
+  c[ImGuiCol_HeaderActive] = ImVec4(0.18f, 0.45f, 0.82f, 1.00f);
+  c[ImGuiCol_CheckMark] = ImVec4(0.35f, 0.76f, 0.91f, 1.00f);
+  c[ImGuiCol_SliderGrab] = ImVec4(0.35f, 0.76f, 0.91f, 1.00f);
+  c[ImGuiCol_SliderGrabActive] = ImVec4(0.27f, 0.66f, 0.84f, 1.00f);
+  c[ImGuiCol_Separator] = ImVec4(0.17f, 0.20f, 0.26f, 1.00f);
+  c[ImGuiCol_Text] = ImVec4(0.93f, 0.95f, 0.98f, 1.00f);
+  c[ImGuiCol_TextDisabled] = ImVec4(0.58f, 0.63f, 0.70f, 1.00f);
+}
+
+void configureRussianUi() {
+  ImGuiIO &io = ImGui::GetIO();
+  const std::vector<std::string> fontCandidates = {
+      "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+      "/System/Library/Fonts/Supplemental/Helvetica.ttc",
+      "/Library/Fonts/Arial Unicode.ttf",
+      "/System/Library/Fonts/SFNS.ttf",
+      "C:/Windows/Fonts/arial.ttf",
+      "C:/Windows/Fonts/segoeui.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+      "/usr/share/fonts/dejavu/DejaVuSans.ttf"};
+
+  for (const auto &fontPath : fontCandidates) {
+    if (fileExists(fontPath)) {
+      io.Fonts->Clear();
+      io.Fonts->AddFontFromFileTTF(fontPath.c_str(), 18.f, nullptr,
+                                   io.Fonts->GetGlyphRangesCyrillic());
+      ImGui::SFML::UpdateFontTexture();
+      break;
+    }
+  }
+
+  applyRussianEditorStyle();
+}
+
 int main() {
   sf::RenderWindow window(sf::VideoMode(1280, 720), "GraphEditor");
   window.setFramerateLimit(60);
 
   if (!ImGui::SFML::Init(window)) {
-    std::cerr << "Failed to initialize ImGui-SFML" << std::endl;
+    std::cerr << "Не удалось инициализировать ImGui-SFML" << std::endl;
     return -1;
   }
+
+  configureRussianUi();
 
   sf::Clock deltaClock;
 
@@ -780,35 +856,22 @@ int main() {
       viewport.worldOrigin = centerScreen - centerWorld * viewport.zoom;
     }
 
-    // Status Bar
-    ImGui::SetNextWindowPos(ImVec2(0, window.getSize().y - 30),
+    // Информационная плашка
+    ImGui::SetNextWindowPos(ImVec2(window.getSize().x - 360.f, 136.f),
                             ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(window.getSize().x - 280, 30),
-                             ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(340.f, 66.f), ImGuiCond_Always);
     ImGuiWindowFlags statusFlags =
         ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar |
-        ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoBackground;
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10, 5));
-    ImGui::Begin("Status Bar", nullptr, statusFlags);
+        ImGuiWindowFlags_NoCollapse;
+    ImGui::Begin("Инфо", nullptr, statusFlags);
     sf::Vector2f mPos = viewport.screenToWorld(sf::Vector2f(
         sf::Mouse::getPosition(window).x, sf::Mouse::getPosition(window).y));
 
-    char statusText[256];
-    snprintf(statusText, sizeof(statusText),
-             "Zoom: %.0f%%   |   Cursor: (%.1f, %.1f)", viewport.zoom * 100.f,
-             mPos.x, mPos.y);
-
-    float textWidth = ImGui::CalcTextSize(statusText).x;
-    float windowWidth = ImGui::GetWindowSize().x;
-    ImGui::SetCursorPosX((windowWidth - textWidth) * 0.5f);
-
-    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 1.0f));
-    ImGui::TextUnformatted(statusText);
-    ImGui::PopStyleColor();
-
+    ImGui::Text("Масштаб: %.0f%%", viewport.zoom * 100.f);
+    ImGui::Separator();
+    ImGui::Text("Курсор: X %.1f   Y %.1f", mPos.x, mPos.y);
     ImGui::End();
-    ImGui::PopStyleVar();
 
     window.clear(sf::Color(240, 240, 240));
 
